@@ -15,7 +15,9 @@ export function activate(context: vscode.ExtensionContext) {
             return;
         }
 
-        // 1. Спрашиваем, в какую конструкцию обернуть
+
+
+
         const choice = await vscode.window.showQuickPick(['if', 'for', 'while'], {
             placeHolder: 'Выберите конструкцию для обертывания'
         });
@@ -24,7 +26,8 @@ export function activate(context: vscode.ExtensionContext) {
             return;
         }
 
-        // 2. Спрашиваем условие/заголовок цикла
+        
+
         let promptText = '';
         let defaultVal = '';
 
@@ -41,6 +44,8 @@ export function activate(context: vscode.ExtensionContext) {
             defaultVal = 'condition';
         }
 
+
+
         const param = await vscode.window.showInputBox({
             prompt: promptText,
             value: defaultVal
@@ -50,43 +55,41 @@ export function activate(context: vscode.ExtensionContext) {
             return;
         }
 
-        // 3. Анализ отступов (умная логика)
-        // Определяем, сколько табов/пробелов стоит перед первой строкой выделения
+
+
         const line = editor.document.lineAt(selection.start.line);
         const lineText = line.text;
         
-        // Ищем отступ в начале строки (табы или пробелы)
+        
         const indentMatch = lineText.match(/^[\t ]*/);
         const baseIndent = indentMatch ? indentMatch[0] : '';
         
-        // Определяем символ для отступа (таб или пробелы)
-        // Если в файле используются пробелы, берем настройки редактора
+        
+
         const useSpaces = editor.options.insertSpaces as boolean;
         const tabSize = editor.options.tabSize as number;
         const indentChar = useSpaces ? ' '.repeat(tabSize) : '\t';
 
-        // Добавляем один уровень отступа к каждой строке выделенного текста
-        // Разбиваем текст на строки и добавляем отступ
-        const lines = selectedText.split('\n');
-        const indentedLines = lines.map((l) => {
-            // Если это первая строка, мы её не трогаем (она уже имеет отступ в редакторе),
-            // но так как мы заменяем выделение, нам нужно применить отступ ко всем строкам.
-            // Если строка пустая, не добавляем отступ
-            return indentChar + l;
-        });
+        
 
-        // 4. Формируем итоговый код
+        const lines = selectedText.split('\n');
+        const indentedLines = lines.map((l) => { return indentChar + l;});
+
+        
+
+
+
         let newCode = baseIndent + `${choice} (${param}) {\n`;
         newCode += indentedLines.join('\n') + '\n';
-        newCode += baseIndent + '}'; // Закрывающая скобка на уровне базового отступа
+        newCode += baseIndent + '}'; 
 
-        // 5. Заменяем выделенный текст
-        await editor.edit(editBuilder => {
-            // Заменяем только выделенный фрагмент
-            editBuilder.replace(selection, newCode);
-        });
+        
 
-        // Форматируем документ, чтобы VS Code сам поправил отступы, если нужно
+
+        await editor.edit(editBuilder => { editBuilder.replace(selection, newCode);});
+
+        
+        
         await vscode.commands.executeCommand('editor.action.formatDocument');
     });
 
